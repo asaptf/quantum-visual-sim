@@ -19,7 +19,8 @@ It is the companion to the book **Not Faster, Just Different**:
 - **Watch each qubit alone** on a 3D Bloch sphere (drag to turn it). The arrow is honest: when a qubit gets entangled, it shrinks, down to a dot for a Bell pair.
 - **Measure.** Run 1 to 100,000 shots and compare the histogram with the exact probabilities. Mid-circuit measurements collapse the state; click the badge on a measurement to follow the other outcome.
 - **Share and export.** The circuit lives in the URL. Export it as Qiskit (Python) or OpenQASM 3.
-- **Start from the book's examples:** two H gates in a row, a Mach–Zehnder interferometer, the Bell pair, GHZ, the Elitzur–Vaidman bomb tester, Deutsch–Jozsa, Bernstein–Vazirani, Grover on 2 and 3 qubits, the 3-qubit QFT and teleportation.
+- **Link to an example in a language:** `?ex=bell&lang=ru` opens the Bell pair in Russian. These short links are what the book prints, and the tests pin them so they keep working.
+- **Start from the book's examples:** two H gates in a row, a Mach–Zehnder interferometer, the Bell pair, GHZ, the Elitzur–Vaidman bomb tester, thirty-two paths that leave one answer, Deutsch–Jozsa, Bernstein–Vazirani, Grover on 2 and 3 qubits, the 3-qubit QFT and teleportation.
 - English, Spanish and Russian interface.
 
 ![The "why" panel: four paths into |00⟩, two pointing each way, sum zero](docs/interference.png)

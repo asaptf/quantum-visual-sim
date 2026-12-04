@@ -1,11 +1,11 @@
 // Header: brand, examples, language, export, share, the book link. Plus the export dialog and a toast.
 
-import { encodeCircuit } from '../codec';
 import { toQasm, toQiskit } from '../export';
 import { BOOK, getLang, LANGS, t, type Lang } from '../i18n';
 import { PRESET_TEXT } from '../i18n/presets';
 import { PRESETS } from '../presets';
 import { h, s } from './dom';
+import { addressFor } from '../links';
 import { store } from './store';
 
 let root: HTMLElement;
@@ -62,7 +62,8 @@ export function renderHeader(onLang: (l: Lang) => void): void {
 }
 
 export function shareUrl(): string {
-  return `${location.origin}${location.pathname}#${encodeCircuit(store.s.circuit)}`;
+  // No language: whoever opens a shared link gets their own.
+  return location.origin + location.pathname + addressFor(store.s.circuit, store.s.presetId, null);
 }
 
 async function share(): Promise<void> {

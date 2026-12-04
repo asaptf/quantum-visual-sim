@@ -2,7 +2,7 @@ import './styles.css';
 import { decodeCircuit, encodeCircuit } from './codec';
 import { BOOK, detectLang, getLang, setLang, t, type Lang } from './i18n';
 import { PRESET_TEXT } from './i18n/presets';
-import { presetById } from './presets';
+import { addressFor, readLocation } from './links';
 import type { Circuit } from './sim/circuit';
 import { mountBlochs, render as renderBlochs } from './ui/blochs';
 import { caption } from './ui/captions';
@@ -28,17 +28,14 @@ function fromHash(): Circuit | null {
   }
 }
 
-setLang(detectLang());
-let initial = fromHash();
-const badLink = !initial && location.hash.length > 1;
-let presetId: string | null = null;
-if (!initial) {
-  initial = presetById(DEFAULT_PRESET)!.make();
-  presetId = DEFAULT_PRESET;
-}
+const start = readLocation(location.search, location.hash, DEFAULT_PRESET);
+// A language in the link (the book's editions use one) beats the saved choice; it stays in the
+// address so a reload keeps it, and follows the switcher if the reader changes language.
+let urlLang: Lang | null = start.lang;
+setLang(urlLang ?? detectLang());
 createStore({
-  circuit: initial, step: 0, choices: {}, selectedOp: null, focus: null, explainMode: 'step',
-  armed: null, speed: 1, presetId, shots: 1000, counts: null,
+  circuit: start.circuit, step: 0, choices: {}, selectedOp: null, focus: null, explainMode: 'step',
+  armed: null, speed: 1, presetId: start.presetId, shots: 1000, counts: null,
 });
 
 const app = document.getElementById('app')!;
@@ -47,8 +44,10 @@ let introEl: HTMLElement;
 
 function changeLang(l: Lang): void {
   try { localStorage.setItem('lang', l); } catch { /* storage blocked: the choice lasts this visit */ }
+  if (urlLang) urlLang = l;
   setLang(l);
   build();
+  syncUrl();
 }
 
 function build(): void {
@@ -86,12 +85,12 @@ function build(): void {
 function renderIntro(): void {
   const id = store.s.presetId;
   const text = id ? PRESET_TEXT[id]?.[getLang()] : null;
-  introEl.replaceChildren(h('h1', {}, text ? text.title : t('circuit')), ...(text ? [h('p', {}, text.note)] : []));
+  introEl.replaceChildren(h('h1', {}, text ? text.title : t('yourCircuit')), ...(text ? [h('p', {}, text.note)] : []));
 }
 
 function syncUrl(): void {
-  const hash = '#' + encodeCircuit(store.s.circuit);
-  if (location.hash !== hash) history.replaceState(null, '', hash);
+  const address = addressFor(store.s.circuit, store.s.presetId, urlLang);
+  if (location.search + location.hash !== address) history.replaceState(null, '', location.pathname + address);
 }
 
 store.subscribe((ch, prev) => {
@@ -126,4 +125,4 @@ window.addEventListener('hashchange', () => {
 
 build();
 syncUrl();
-if (badLink) toast(t('badLink'));
+if (start.bad) toast(t('badLink'));
