@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lattice — Quantum circuit simulator</title>
+<style>
+  :root {
+    --ink:#24213f; --indigo:#2a2550; --violet:#6558d9; --violet-soft:#eeeafd;
+    --teal:#279584; --teal-soft:#dff3ef; --amber:#d79924; --magenta:#c34588;
+    --paper:#f7f7fa; --panel:#ffffff; --line:#e4e3eb; --muted:#77758a; --faint:#aaa8b8;
+    --shadow:0 12px 40px rgba(42,37,80,.08); --r:11px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px}
+  button,select,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid rgba(101,88,217,.25);outline-offset:2px}
+  .app{min-height:100vh;display:grid;grid-template-rows:58px 1fr;background:linear-gradient(180deg,#fff 0 58px,var(--paper) 58px)}
+  .topbar{display:flex;align-items:center;gap:18px;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.96);position:relative;z-index:10}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.02em;color:var(--indigo);font-size:16px;white-space:nowrap}
+  .brandmark{width:24px;height:24px;position:relative;display:grid;place-items:center}
+  .brandmark:before,.brandmark:after{content:"";position:absolute;border:1.7px solid var(--violet);border-radius:50%;width:21px;height:8px;transform:rotate(32deg)}
+  .brandmark:after{transform:rotate(-32deg);border-color:var(--teal)}
+  .experiment{border:0;border-left:1px solid var(--line);padding-left:18px;font-weight:600;background:none;min-width:170px}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .quiet,.primary,.icon-btn,.seg button,.gate,.view-tab,.chip{border:0;background:transparent;border-radius:8px;height:34px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+  .quiet:hover,.icon-btn:hover,.seg button:hover,.view-tab:hover{background:#f0eff5}
+  .primary{background:var(--indigo);color:white;font-weight:600}
+  .book{color:var(--muted);text-decoration:none;padding:7px 8px;white-space:nowrap}.book:hover{color:var(--indigo)}
+  .lang{border:0;background:transparent;padding:7px;color:var(--muted)}
+  .workspace{padding:14px;display:grid;grid-template-columns:minmax(660px,1fr) 286px;grid-template-rows:minmax(380px,1fr) 248px;gap:12px;min-height:0}
+  .circuit,.inspector,.lens{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .circuit{display:grid;grid-template-rows:54px 58px 1fr 52px;min-width:0}
+  .section-head{display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--line);gap:10px}
+  .section-title{font-weight:650;font-size:15px;letter-spacing:-.01em}
+  .meta{color:var(--muted);font-size:12px}
+  .pill{margin-left:auto;background:#f2f1f6;border:0;border-radius:999px;padding:6px 9px;color:var(--muted);font-size:12px}
+  .gate-shelf{display:flex;align-items:center;gap:6px;padding:9px 14px;border-bottom:1px solid var(--line);overflow-x:auto}
+  .gate{height:36px;min-width:36px;padding:0 10px;border:1px solid var(--line);background:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:650}
+  .gate:hover{border-color:#b9b4e9;background:var(--violet-soft);transform:translateY(-1px)}
+  .gate.controlled{font-family:inherit;font-weight:600}.gate.measure{color:var(--muted)}
+  .gate-angle{font-size:10px;color:var(--muted);margin-left:-5px}
+  .circuit-stage{position:relative;overflow:auto;padding:28px 20px 20px 74px;isolation:isolate}
+  .grid{min-width:690px;position:relative;display:grid;grid-template-columns:repeat(10,64px);grid-template-rows:72px 72px}
+  .wire{position:absolute;height:1px;background:#a9a7b7;left:-42px;right:4px;z-index:-1}
+  .wire.w0{top:36px}.wire.w1{top:108px}
+  .qlabel{position:absolute;left:-58px;width:47px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;display:flex;align-items:center;gap:4px}
+  .qlabel.q0{top:29px}.qlabel.q1{top:101px}.zero{color:var(--muted);font-size:10px}
+  .cell{width:64px;height:72px;display:grid;place-items:center;position:relative}
+  .block{width:38px;height:38px;border:1.5px solid var(--indigo);color:var(--indigo);background:white;border-radius:7px;display:grid;place-items:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;position:relative;z-index:2;transition:transform .25s,box-shadow .25s,background .25s}
+  .block.oracle{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+  .block.z{border-color:#aca9b8;color:#696678;background:#fafafd}.block.hi{border-color:var(--violet);box-shadow:0 0 0 4px rgba(101,88,217,.10)}
+  .connector{position:absolute;width:1.5px;height:72px;background:var(--indigo);top:36px;left:50%;z-index:1}.dot{position:absolute;width:10px;height:10px;background:var(--indigo);border-radius:50%;left:calc(50% - 5px);top:31px;z-index:2}
+  .playhead{position:absolute;left:292px;top:10px;bottom:10px;width:2px;background:var(--violet);box-shadow:0 0 0 3px rgba(101,88,217,.08);transition:left .48s cubic-bezier(.2,.8,.2,1);z-index:5;pointer-events:none}
+  .playhead:before{content:"STEP";position:absolute;top:-18px;left:-14px;font-size:9px;color:var(--violet);font-weight:700;letter-spacing:.08em}
+  .transport{border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 14px}
+  .icon-btn{width:34px;padding:0;color:var(--indigo);font-size:15px}.icon-btn.play{background:var(--indigo);color:white;border-radius:50%}
+  .timeline{height:3px;background:#e8e7ee;flex:1;position:relative;border-radius:2px;margin:0 6px}.timeline-fill{height:100%;background:var(--violet);width:38%;border-radius:2px;transition:width .48s}.timeline-dot{position:absolute;left:38%;top:50%;transform:translate(-50%,-50%);width:9px;height:9px;background:#fff;border:2px solid var(--violet);border-radius:50%;transition:left .48s}
+  .step-copy{font-size:12px;color:var(--muted);min-width:76px;text-align:right;font-variant-numeric:tabular-nums}
+  .inspector{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-rows:54px auto 1fr auto}
+  .view-tabs{display:flex;padding:7px 9px;border-bottom:1px solid var(--line);gap:3px}.view-tab{height:31px;flex:1;font-size:12px;color:var(--muted)}.view-tab.active{background:var(--violet-soft);color:var(--indigo);font-weight:650}
+  .state-area{padding:18px 16px;min-height:0;overflow:auto}
+  .state-key{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;color:var(--muted);font-size:11px}
+  .phase-key{width:70px;height:5px;border-radius:9px;background:linear-gradient(90deg,var(--teal),var(--violet),var(--magenta),var(--amber),var(--teal))}
+  .bars{height:194px;display:flex;align-items:flex-end;justify-content:space-around;gap:12px;border-bottom:1px solid #d5d3df;position:relative;padding:0 6px}
+  .bars:before,.bars:after{content:"";position:absolute;left:0;right:0;height:1px;background:#efedf3}.bars:before{top:25%}.bars:after{top:50%}
+  .state{height:100%;flex:1;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;position:relative;z-index:1;max-width:48px}
+  .bar-wrap{height:164px;width:100%;display:flex;align-items:flex-end;justify-content:center;position:relative}
+  .bar{width:28px;height:var(--h);background:var(--c);border-radius:5px 5px 1px 1px;transition:height .55s cubic-bezier(.2,.8,.2,1),background .45s,opacity .45s;position:relative;box-shadow:inset 0 0 0 1px rgba(42,37,80,.06)}
+  .bar:after{content:"";position:absolute;width:10px;height:1.5px;background:white;left:9px;top:8px;transform:rotate(var(--phase));transform-origin:center;border-radius:2px}
+  .bar.dim{opacity:.13}.ket{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;margin-top:8px;color:var(--muted)}
+  .prob{position:absolute;top:calc(164px - var(--h) - 18px);font-size:10px;font-weight:650;color:var(--ink);transition:top .55s}
+  .state.active .ket{color:var(--violet);font-weight:700}.state.active .bar{box-shadow:0 0 0 3px rgba(101,88,217,.16)}
+  .hint{display:flex;gap:8px;margin-top:18px;background:#f5f4fa;border-radius:8px;padding:10px 11px;color:#625f75;font-size:11px;line-height:1.4}.hint-mark{color:var(--violet);font-weight:800}
+  .bloch-strip{border-top:1px solid var(--line);padding:14px 16px 16px}.bloch-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.bloch-row{display:flex;gap:16px}.bloch-item{display:flex;align-items:center;gap:8px;flex:1}.sphere{width:54px;height:54px;flex:none}.bloch-label{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}.purity{display:block;color:var(--muted);font-family:inherit;font-size:10px;margin-top:3px}
+  .lens{grid-column:1;grid-row:2;display:grid;grid-template-rows:48px 1fr;position:relative}
+  .lens-head{display:flex;align-items:center;padding:0 15px;border-bottom:1px solid var(--line);gap:11px}.live{font-size:10px;color:var(--teal);font-weight:700;letter-spacing:.07em}.lens-copy{color:var(--muted);font-size:12px}.lens-copy strong{color:var(--ink);font-weight:600}.lens-action{margin-left:auto;border:0;background:var(--violet-soft);color:var(--indigo);border-radius:7px;padding:6px 9px;font-size:11px;font-weight:650}
+  .lens-stage{display:grid;grid-template-columns:minmax(350px,1fr) 270px;gap:12px;padding:14px 16px 13px;min-height:0}
+  .paths{position:relative;min-width:0}.paths svg{width:100%;height:100%;display:block;overflow:visible}.paths text,.vectors text{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;fill:var(--muted)}
+  .flow{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:240;stroke-dashoffset:0;transition:opacity .35s}.flow.animate{animation:draw .7s ease both}.flow.dim{opacity:.08}.node{fill:#fff;stroke:#bbb8c8;stroke-width:1.2}.node.active{stroke:var(--violet);stroke-width:2;fill:var(--violet-soft)}
+  .vector-tray{border-left:1px solid var(--line);padding-left:14px;display:grid;grid-template-rows:auto 1fr;min-width:0}.tray-title{font-size:11px;font-weight:650;display:flex;justify-content:space-between}.tray-title span{color:var(--muted);font-weight:400}.vectors{width:100%;height:132px}.vector{transition:all .45s}.result-ring{fill:none;stroke:var(--amber);stroke-width:2}.cancelled{fill:var(--amber)!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-weight:700;font-size:10px!important;letter-spacing:.03em}
+  .toast{position:absolute;right:12px;bottom:12px;background:var(--indigo);color:#fff;padding:9px 12px;border-radius:8px;box-shadow:var(--shadow);font-size:12px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}.toast.show{opacity:1;transform:none}
+  @keyframes draw{from{stroke-dashoffset:240;opacity:.25}to{stroke-dashoffset:0;opacity:1}}
+  @keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 8px rgba(101,88,217,.08)}}
+  .stepping .hi{animation:pulse .5s ease}
+  @media (max-width:950px){.workspace{grid-template-columns:1fr;grid-template-rows:430px 330px 260px}.inspector{grid-column:1;grid-row:2;grid-template-columns:1fr 180px;grid-template-rows:54px 44px 1fr}.inspector .section-head{grid-column:1/-1}.view-tabs{grid-column:1}.state-area{grid-column:1;grid-row:3}.bloch-strip{grid-column:2;grid-row:2/4;border-top:0;border-left:1px solid var(--line)}.bloch-row{flex-direction:column}.lens{grid-column:1;grid-row:3}.topbar{gap:9px}.experiment{display:none}.book{display:none}}
+  @media (max-width:650px){.app{grid-template-rows:52px 1fr}.topbar{padding:0 10px}.top-actions .quiet span,.top-actions .primary span{display:none}.top-actions{gap:1px}.lang{display:none}.workspace{padding:7px;gap:7px;grid-template-rows:400px 350px 345px}.circuit{grid-template-rows:48px 54px 1fr 50px}.section-head{padding:0 11px}.gate-shelf{padding:7px 9px}.inspector{display:grid;grid-template-columns:1fr;grid-template-rows:50px 44px 1fr}.bloch-strip{display:none}.lens-stage{grid-template-columns:1fr;overflow:auto}.vector-tray{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:10px}.lens-copy{display:none}.lens{grid-template-rows:46px 1fr}.paths{min-height:145px}.vector-tray{min-height:150px}.workspace{overflow:hidden}}
+  @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="app" aria-label="Lattice quantum circuit simulator mockup">
+  <header class="topbar">
+    <div class="brand"><span class="brandmark" aria-hidden="true"></span>Lattice</div>
+    <input class="experiment" value="Grover · find |11⟩" aria-label="Experiment name">
+    <div class="top-actions">
+      <a class="book" href="#book">Get the book ↗</a>
+      <select class="lang" aria-label="Language"><option>EN</option><option>RU</option><option>ES</option></select>
+      <button class="quiet" id="presets" aria-label="Open presets"><span>Presets</span>⌄</button>
+      <button class="quiet" id="share" aria-label="Share">↗ <span>Share</span></button>
+      <button class="primary" id="export" aria-label="Export circuit">⇩ <span>Export</span></button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section class="circuit" aria-labelledby="circuit-title">
+      <div class="section-head">
+        <div><div class="section-title" id="circuit-title">Circuit</div><div class="meta">2 qubits · exact simulation</div></div>
+        <button class="pill">+ Add qubit</button>
+      </div>
+      <div class="gate-shelf" aria-label="Gate palette">
+        <button class="gate">H</button><button class="gate">X</button><button class="gate">Y</button><button class="gate">Z</button><button class="gate">S</button><button class="gate">T</button>
+        <button class="gate">R<sub>x</sub></button><span class="gate-angle">θ</span><button class="gate">R<sub>y</sub></button><span class="gate-angle">θ</span><button class="gate">R<sub>z</sub></button><span class="gate-angle">θ</span>
+        <button class="gate controlled">CNOT</button><button class="gate controlled">CZ</button><button class="gate controlled">SWAP</button><button class="gate measure">⌁ M</button>
+      </div>
+      <div class="circuit-stage" id="circuitStage">
+        <div class="grid">
+          <div class="wire w0"></div><div class="wire w1"></div>
+          <div class="qlabel q0">q0 <span class="zero">|0⟩</span></div><div class="qlabel q1">q1 <span class="zero">|0⟩</span></div>
+          <div class="playhead" id="playhead"></div>
+          <div class="cell"><div class="block">H</div></div><div class="cell"><div class="block oracle">Z</div><span class="connector"></span></div><div class="cell"><div class="block hi">H</div></div><div class="cell"><div class="block z">Z</div></div><div class="cell"><span class="dot"></span><span class="connector"></span></div><div class="cell"><div class="block">H</div></div><div class="cell"></div><div class="cell"></div><div class="cell"><div class="block z">⌁</div></div><div class="cell"></div>
+          <div class="cell"><div class="block">H</div></div><div class="cell"><span class="dot"></span></div><div class="cell"><div class="block hi">H</div></div><div class="cell"><div class="block z">Z</div></div><div class="cell"><div class="block oracle">Z</div></div><div class="cell"><div class="block">H</div></div><div class="cell"></div><div class="cell"></div><div class="cell"><div class="block z">⌁</div></div><div class="cell"></div>
+        </div>
+      </div>
+      <div class="transport" aria-label="Simulation controls">
+        <button class="icon-btn" id="back" aria-label="Step back">‹</button><button class="icon-btn play" id="play" aria-label="Play">▶</button><button class="icon-btn" id="forward" aria-label="Step forward">›</button>
+        <div class="timeline" aria-hidden="true"><div class="timeline-fill" id="timelineFill"></div><div class="timeline-dot" id="timelineDot"></div></div><div class="step-copy" id="stepCopy">Step 3 of 8</div>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-labelledby="state-title">
+      <div class="section-head"><div><div class="section-title" id="state-title">State</div><div class="meta" id="stateMeta">after H ⊗ H</div></div><span class="pill">exact</span></div>
+      <div class="view-tabs" role="tablist" aria-label="State views"><button class="view-tab active" role="tab">Amplitudes</button><button class="view-tab" role="tab">Bloch</button><button class="view-tab" role="tab">Shots</button></div>
+      <div class="state-area">
+        <div class="state-key"><span>probability</span><div class="phase-key" aria-label="Phase colour wheel"></div><span>phase</span></div>
+        <div class="bars" id="bars" aria-label="Basis-state probabilities">
+          <div class="state" data-index="0"><span class="prob">25%</span><div class="bar-wrap"><div class="bar" style="--h:82px;--c:#279584;--phase:0deg"></div></div><span class="ket">|00⟩</span></div>
+          <div class="state active" data-index="1"><span class="prob">25%</span><div class="bar-wrap"><div class="bar" style="--h:82px;--c:#c34588;--phase:180deg"></div></div><span class="ket">|01⟩</span></div>
+          <div class="state" data-index="2"><span class="prob">25%</span><div class="bar-wrap"><div class="bar" style="--h:82px;--c:#c34588;--phase:180deg"></div></div><span class="ket">|10⟩</span></div>
+          <div class="state" data-index="3"><span class="prob">25%</span><div class="bar-wrap"><div class="bar" style="--h:82px;--c:#279584;--phase:0deg"></div></div><span class="ket">|11⟩</span></div>
+        </div>
+        <div class="hint"><span class="hint-mark">⌁</span><span id="hintText">Select an outcome to see where its amplitude came from.</span></div>
+      </div>
+      <div class="bloch-strip">
+        <div class="bloch-head"><span class="section-title">Reduced qubits</span><span class="meta">arrow length = purity</span></div>
+        <div class="bloch-row">
+          <div class="bloch-item"><svg class="sphere" viewBox="0 0 60 60" role="img" aria-label="Qubit zero Bloch sphere"><circle cx="30" cy="30" r="24" fill="#fafafd" stroke="#d5d3df"/><ellipse cx="30" cy="30" rx="24" ry="8" fill="none" stroke="#e1e0e8"/><path d="M30 6v48M8 40l44-20" stroke="#e1e0e8"/><path d="M30 30l11-12" stroke="#6558d9" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="18" r="2.5" fill="#6558d9"/></svg><span class="bloch-label">q0<span class="purity">|r| 0.71</span></span></div>
+          <div class="bloch-item"><svg class="sphere" viewBox="0 0 60 60" role="img" aria-label="Qubit one Bloch sphere"><circle cx="30" cy="30" r="24" fill="#fafafd" stroke="#d5d3df"/><ellipse cx="30" cy="30" rx="24" ry="8" fill="none" stroke="#e1e0e8"/><path d="M30 6v48M8 40l44-20" stroke="#e1e0e8"/><path d="M30 30l-11-8" stroke="#279584" stroke-width="2.5" stroke-linecap="round"/><circle cx="19" cy="22" r="2.5" fill="#279584"/></svg><span class="bloch-label">q1<span class="purity">|r| 0.68</span></span></div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="lens" aria-labelledby="lens-title">
+      <div class="lens-head"><span class="live">● LIVE</span><div><span class="section-title" id="lens-title">Interference Lens</span> <span class="lens-copy">· <strong id="lensOutcome">Why |01⟩ disappears next</strong></span></div><button class="lens-action" id="isolate">Isolate this outcome</button></div>
+      <div class="lens-stage">
+        <div class="paths">
+          <svg viewBox="0 0 560 150" role="img" aria-labelledby="pathTitle pathDesc">
+            <title id="pathTitle">Amplitude paths into basis state zero one</title><desc id="pathDesc">Two equal paths with opposite phase converge and cancel.</desc>
+            <text x="4" y="18">before H⊗H</text><text x="246" y="18">split + rotate</text><text x="494" y="18">|01⟩</text>
+            <path d="M55 48 C170 48 185 70 282 75 S410 58 498 75" class="flow" id="flowA" stroke="#279584"/>
+            <path d="M55 116 C170 116 188 82 282 75 S410 92 498 75" class="flow" id="flowB" stroke="#c34588"/>
+            <path d="M55 48 C170 48 185 42 282 44 S410 41 498 42" class="flow dim" stroke="#279584"/>
+            <path d="M55 116 C170 116 185 122 282 121 S410 124 498 125" class="flow dim" stroke="#6558d9"/>
+            <circle class="node" cx="55" cy="48" r="5"/><circle class="node" cx="55" cy="116" r="5"/><circle class="node" cx="282" cy="75" r="6"/><circle class="node active" cx="498" cy="75" r="8"/>
+            <text x="20" y="52">|00⟩</text><text x="20" y="120">|01⟩</text><text x="269" y="96">H</text><text x="514" y="79">0</text>
+            <text x="138" y="43" fill="#279584">+½ · 0°</text><text x="139" y="114" fill="#c34588">+½ · 180°</text>
+          </svg>
+        </div>
+        <div class="vector-tray">
+          <div class="tray-title">Complex sum <span>head-to-tail</span></div>
+          <svg class="vectors" viewBox="0 0 250 132" role="img" aria-label="Two opposing amplitude vectors sum to zero">
+            <defs><marker id="arrowTeal" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#279584"/></marker><marker id="arrowPink" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#c34588"/></marker></defs>
+            <path d="M18 82H230M124 18V116" stroke="#eceaf1"/><text x="222" y="96">Re</text><text x="130" y="24">Im</text>
+            <path class="vector" id="vecA" d="M42 66 L124 66" stroke="#279584" stroke-width="4" marker-end="url(#arrowTeal)"/>
+            <path class="vector" id="vecB" d="M124 66 L43 66" stroke="#c34588" stroke-width="4" marker-end="url(#arrowPink)"/>
+            <circle class="result-ring" cx="42" cy="66" r="10"/><path d="M36 60l12 12M48 60L36 72" stroke="#d79924" stroke-width="2"/>
+            <text class="cancelled" x="66" y="106">CANCELLED · 0% probability</text>
+          </svg>
+        </div>
+      </div>
+      <div class="toast" id="toast" role="status">Link copied to clipboard</div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const states = [
+    {label:'initial |00⟩', p:[1,0,0,0], c:['#279584','#279584','#279584','#279584']},
+    {label:'after H on q0', p:[.5,0,.5,0], c:['#279584','#279584','#279584','#279584']},
+    {label:'after H ⊗ H', p:[.25,.25,.25,.25], c:['#279584','#279584','#279584','#279584']},
+    {label:'after CZ oracle', p:[.25,.25,.25,.25], c:['#279584','#279584','#279584','#c34588']},
+    {label:'after H ⊗ H', p:[0,0,0,1], c:['#279584','#c34588','#c34588','#279584']},
+    {label:'after Z ⊗ Z', p:[0,0,0,1], c:['#279584','#c34588','#c34588','#c34588']},
+    {label:'after diffusion CZ', p:[.25,.25,.25,.25], c:['#c34588','#279584','#279584','#279584']},
+    {label:'answer amplified', p:[0,0,0,1], c:['#279584','#279584','#279584','#279584']}
+  ];
+  let step = 3, timer = null, isolated = false;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  function render(direction=1){
+    const data=states[step], pct=Math.round(step/(states.length-1)*100);
+    $$('.state').forEach((el,i)=>{
+      const p=data.p[i], h=Math.round(p*164);
+      el.querySelector('.bar').style.setProperty('--h',h+'px');
+      el.querySelector('.bar').style.setProperty('--c',data.c[i]);
+      el.querySelector('.bar').style.setProperty('--phase',data.c[i]==='#c34588'?'180deg':'0deg');
+      el.querySelector('.prob').textContent=Math.round(p*100)+'%';
+      el.querySelector('.prob').style.top=(164-h-18)+'px';
+      el.querySelector('.prob').style.opacity=p?1:0;
+    });
+    $('#timelineFill').style.width=pct+'%'; $('#timelineDot').style.left=pct+'%';
+    $('#playhead').style.left=(100+step*64)+'px'; $('#stepCopy').textContent=`Step ${step+1} of ${states.length}`; $('#stateMeta').textContent=data.label;
+    $('#circuitStage').classList.remove('stepping'); void $('#circuitStage').offsetWidth; $('#circuitStage').classList.add('stepping');
+    ['#flowA','#flowB'].forEach(sel=>{const el=$(sel); el.classList.remove('animate'); void el.getBBox(); el.classList.add('animate')});
+    const cancellation = step===3 || step===4;
+    $('#lensOutcome').textContent=cancellation?'Why |01⟩ disappears next':`Paths at ${data.label}`;
+    $('#hintText').textContent=cancellation?'Two equal paths approach |01⟩ with opposite phase. They cancel.':'Select an outcome to trace its contributors through every gate.';
+  }
+  function move(n){step=Math.max(0,Math.min(states.length-1,step+n));render(n)}
+  $('#forward').addEventListener('click',()=>move(1)); $('#back').addEventListener('click',()=>move(-1));
+  $('#play').addEventListener('click',e=>{if(timer){clearInterval(timer);timer=null;e.currentTarget.textContent='▶';e.currentTarget.setAttribute('aria-label','Play')}else{e.currentTarget.textContent='Ⅱ';e.currentTarget.setAttribute('aria-label','Pause');timer=setInterval(()=>{if(step>=states.length-1){clearInterval(timer);timer=null;e.currentTarget.textContent='▶'}else move(1)},1000)}});
+  $$('.state').forEach(el=>el.addEventListener('click',()=>{ $$('.state').forEach(x=>x.classList.remove('active'));el.classList.add('active'); const k=el.querySelector('.ket').textContent; $('#lensOutcome').textContent=`Why ${k} has this amplitude`; ['#flowA','#flowB'].forEach(x=>$(x).classList.add('animate')) }));
+  $('#isolate').addEventListener('click',e=>{isolated=!isolated;e.currentTarget.textContent=isolated?'Show all paths':'Isolate this outcome';$$('.flow.dim').forEach(x=>x.style.opacity=isolated?'0':'');$$('.state:not(.active) .bar').forEach(x=>x.classList.toggle('dim',isolated));$('#hintText').textContent=isolated?'Cancel Lens is tracing only paths that contribute to |01⟩.':'Select an outcome to see where its amplitude came from.'});
+  function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600)}
+  $('#share').addEventListener('click',()=>toast('Share URL copied')); $('#export').addEventListener('click',()=>toast('Export: Qiskit · OpenQASM')); $('#presets').addEventListener('click',()=>toast('Bell · GHZ · Deutsch–Jozsa · BV · Grover · QFT · Teleportation'));
+  render();
+})();
+</script>
+</body>
+</html>
