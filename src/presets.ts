@@ -35,6 +35,13 @@ export const PRESETS: Preset[] = [
   { id: 'ghz', chapter: 6, make: () => build(3, [[['H', 0]], [['X', 1, [0]]], [['X', 2, [1]]]]) },
   // Chapter 7: the Elitzur–Vaidman bomb tester. A measurement in the middle destroys interference.
   { id: 'bomb', chapter: 7, make: () => build(1, [[['H', 0]], [['M', 0]], [['H', 0]], [['M', 0]]]) },
+  // Chapter 7.4: 32 equal paths, Z marks the secret 10110 (qubit 0 is the rightmost bit), H brings
+  // every path back: all wrong answers cancel and one measurement reads all five bits.
+  {
+    id: 'paths32', chapter: 7,
+    make: () => build(5, [[['H', 0], ['H', 1], ['H', 2], ['H', 3], ['H', 4]], [['Z', 1], ['Z', 2], ['Z', 4]],
+      [['H', 0], ['H', 1], ['H', 2], ['H', 3], ['H', 4]]]),
+  },
   // Chapter 8: Deutsch–Jozsa on 4 bits with the balanced oracle f(x) = x0 ⊕ x2 ⊕ x3; qubit 4 is the answer qubit.
   {
     id: 'deutschJozsa', chapter: 8,

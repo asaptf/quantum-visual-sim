@@ -68,6 +68,19 @@ export function caption(step: number): string {
   }
 
   const flows = store.flows();
+  if (!flows) {
+    // Too many qubits to follow single paths, but we can still say when they cancel.
+    const live = (v: { re: Float64Array; im: Float64Array }) => {
+      let k = 0, best = 0, bp = 0;
+      for (let i = 0; i < v.re.length; i++) { const p = v.re[i] ** 2 + v.im[i] ** 2; if (p > 1e-12) k++; if (p > bp) { bp = p; best = i; } }
+      return { k, best, bp };
+    };
+    const before = live(run.states[step - 1]), after = live(run.states[step]);
+    if (!col.some((op) => op.kind === 'M') && after.k < before.k) {
+      parts.push(t('capMerge', { left: after.k, all: run.states[step].re.length }));
+      if (step === c.cols.length && after.bp > 0.999) parts.push(t('capCertain', { ket: ket(after.best, c.qubits) }));
+    }
+  }
   if (flows) {
     const nodes = flows[step - 1].nodes;
     const n = c.qubits;

@@ -209,3 +209,12 @@ describe('path classification', () => {
     expect(classify(2, 5e-8, 5e-8)).toBe('constructive');
   });
 });
+
+describe('chapter 7.4: thirty-two paths', () => {
+  it('reads the secret 10110 with certainty', () => {
+    const d = outcomeDistribution(presetById('paths32')!.make());
+    expect(d.outcomes).toHaveLength(1);
+    expect(d.outcomes[0].key).toBe('10110');
+    expect(d.outcomes[0].p).toBeCloseTo(1, 12);
+  });
+});

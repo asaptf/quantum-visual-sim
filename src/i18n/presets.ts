@@ -29,6 +29,11 @@ export const PRESET_TEXT: Record<string, Record<Lang, Text>> = {
     ru: { title: 'Проверка бомбы', note: 'Измерение посередине (живая бомба) разрушает интерференцию: теперь |1⟩ выпадает в половине случаев.' },
     es: { title: 'Prueba de la bomba', note: 'Una medición en medio (la bomba activa) destruye la interferencia: ahora |1⟩ sale la mitad de las veces.' },
   },
+  paths32: {
+    en: { title: 'Thirty-two paths, one answer', note: 'H on five qubits makes 32 paths, Z marks the secret 10110, H brings them back. Every wrong answer cancels.' },
+    ru: { title: 'Тридцать два пути и один ответ', note: 'H на пяти кубитах даёт 32 пути, Z помечает секрет 10110, H сводит пути обратно. Все неправильные ответы гасятся.' },
+    es: { title: 'Treinta y dos caminos y una respuesta', note: 'H en cinco cúbits da 32 caminos, Z marca el secreto 10110 y H los vuelve a juntar. Todas las respuestas erróneas se anulan.' },
+  },
   deutschJozsa: {
     en: { title: 'Deutsch–Jozsa', note: 'One call tells constant from balanced. Balanced f(x) = x0 ⊕ x2 ⊕ x3 always gives 1101.' },
     ru: { title: 'Дойч–Йожа', note: 'Один вызов отличает постоянную функцию от сбалансированной. Сбалансированная f(x) = x0 ⊕ x2 ⊕ x3 всегда даёт 1101.' },

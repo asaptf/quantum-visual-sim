@@ -69,6 +69,8 @@ export const en = {
   capManySure: 'Every bit was certain before we looked.',
   capManyPick: 'Click a badge on the circuit to follow another outcome.',
   gatesLabel: 'Gates',
+  yourCircuit: 'Your circuit',
+  capMerge: 'Paths meet and cancel. States left: {left} of {all}.',
   capM: 'Measuring {q}: 0 with {p0}, 1 with {p1}. Shown: {o}.',
   capCancel: 'Paths into {kets} point opposite ways and cancel.',
   capAgree: 'In {kets} they all point the same way.',

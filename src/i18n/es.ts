@@ -71,6 +71,8 @@ export const es: Dict = {
   capManySure: 'Cada bit era seguro antes de mirar.',
   capManyPick: 'Pulsa la marca de una medición para seguir otro resultado.',
   gatesLabel: 'Puertas',
+  yourCircuit: 'Tu circuito',
+  capMerge: 'Los caminos se encuentran y se anulan. Estados que quedan: {left} de {all}.',
   capM: 'Medimos {q}: 0 con {p0}, 1 con {p1}. Se muestra {o}.',
   capCancel: 'Los caminos hacia {kets} llegan en sentidos opuestos y se anulan.',
   capAgree: 'En {kets} todos apuntan en la misma dirección.',
